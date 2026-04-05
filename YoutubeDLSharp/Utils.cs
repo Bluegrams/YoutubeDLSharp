@@ -100,35 +100,13 @@ namespace YoutubeDLSharp
 
         public static async Task DownloadBinaries(bool skipExisting = true, string directoryPath = "", bool downloadJSRuntime = true)
         {
-            if (skipExisting)
+            await DownloadYtDlp(directoryPath, skipExisting);
+            await DownloadFFmpeg(directoryPath, skipExisting);
+            await DownloadFFprobe(directoryPath, skipExisting);
+            if (downloadJSRuntime)
             {
-                if(!File.Exists(Path.Combine(directoryPath, GetYtDlpBinaryName())))
-                {
-                    await DownloadYtDlp(directoryPath);
-                }
-                if (!File.Exists(Path.Combine(directoryPath, GetFfmpegBinaryName())))
-                {
-                    await DownloadFFmpeg(directoryPath);
-                }
-                if (!File.Exists(Path.Combine(directoryPath, GetFfprobeBinaryName())))
-                {
-                    await DownloadFFprobe(directoryPath);
-                }
-                if (downloadJSRuntime && !File.Exists(Path.Combine(directoryPath, GetDenoBinaryName())))
-                {
-                    await DownloadDeno(directoryPath);
-                }
+                await DownloadDeno(directoryPath, skipExisting);
             }
-            else
-            {
-                await DownloadYtDlp(directoryPath);
-                await DownloadFFmpeg(directoryPath);
-                await DownloadFFprobe(directoryPath);
-                if (downloadJSRuntime)
-                {
-                    await DownloadDeno(directoryPath);
-                }
-            }            
         }
 
         private static string GetYtDlpBinaryName()
@@ -203,8 +181,13 @@ namespace YoutubeDLSharp
 
         
 
-        public static async Task DownloadYtDlp(string directoryPath = "")
+        public static async Task DownloadYtDlp(string directoryPath = "", bool skipExisting = false)
         {
+            if (skipExisting && File.Exists(Path.Combine(directoryPath, GetYtDlpBinaryName())))
+            {
+                return;
+            }
+
             string downloadUrl = GetYtDlpDownloadUrl();
 
             if (string.IsNullOrEmpty(directoryPath)) { directoryPath = Directory.GetCurrentDirectory(); }
@@ -215,13 +198,23 @@ namespace YoutubeDLSharp
             SetUnixExecPerms(downloadLocation);
         }
 
-        public static async Task DownloadFFmpeg(string directoryPath = "")
+        public static async Task DownloadFFmpeg(string directoryPath = "", bool skipExisting = false)
         {
+            if (skipExisting && File.Exists(Path.Combine(directoryPath, GetFfmpegBinaryName())))
+            {
+                return;
+            }
+            
             await FFDownloader(directoryPath, binary: FFmpegApi.BinaryType.FFmpeg);
         }
 
-        public static async Task DownloadFFprobe(string directoryPath = "")
+        public static async Task DownloadFFprobe(string directoryPath = "", bool skipExisting = false)
         {
+            if (skipExisting && File.Exists(Path.Combine(directoryPath, GetFfprobeBinaryName())))
+            {
+                return;
+            }
+            
             await FFDownloader(directoryPath, binary:FFmpegApi.BinaryType.FFprobe);
         }
 
@@ -350,8 +343,13 @@ namespace YoutubeDLSharp
         private const string DENO_VERSION_URL = "https://dl.deno.land/release-latest.txt";
         private const string DENO_DOWNLOAD_URL_TEMPLATE = "https://dl.deno.land/release/{0}/deno-{1}.zip";
 
-        public static async Task DownloadDeno(string directoryPath = "")
+        public static async Task DownloadDeno(string directoryPath = "", bool skipExisting = false)
         {
+            if (skipExisting && File.Exists(Path.Combine(directoryPath, GetDenoBinaryName())))
+            {
+                return;
+            }
+            
             var client = GetHttpClient();
             if (string.IsNullOrEmpty(directoryPath)) { directoryPath = Directory.GetCurrentDirectory(); }
 
