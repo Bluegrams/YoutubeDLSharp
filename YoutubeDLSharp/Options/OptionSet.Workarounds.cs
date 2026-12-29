@@ -35,8 +35,7 @@ namespace YoutubeDLSharp.Options
         public bool NoCheckCertificates { get => noCheckCertificates.Value; set => noCheckCertificates.Value = value; }
         /// <summary>
         /// Use an unencrypted connection to retrieve
-        /// information about the video (Currently
-        /// supported only for YouTube)
+        /// information about the video
         /// </summary>
         public bool PreferInsecure { get => preferInsecure.Value; set => preferInsecure.Value = value; }
         /// <summary>

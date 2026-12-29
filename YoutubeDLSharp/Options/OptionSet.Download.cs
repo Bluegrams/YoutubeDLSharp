@@ -166,16 +166,16 @@ namespace YoutubeDLSharp.Options
         /// <summary>
         /// Name or path of the external downloader to
         /// use (optionally) prefixed by the protocols
-        /// (http, ftp, m3u8, dash, rstp, rtmp, mms) to
-        /// use it for. Currently supports native,
-        /// aria2c, axel, curl, ffmpeg, httpie, wget.
-        /// You can use this option multiple times to
-        /// set different downloaders for different
-        /// protocols. E.g. --downloader aria2c
-        /// --downloader &quot;dash,m3u8:native&quot; will use
-        /// aria2c for http/ftp downloads, and the
-        /// native downloader for dash/m3u8 downloads
-        /// (Alias: --external-downloader)
+        /// (http, ftp, m3u8, dash, rtmp) to use it for.
+        /// Currently supports native, aria2c, axel,
+        /// curl, ffmpeg, httpie, wget. You can use this
+        /// option multiple times to set different
+        /// downloaders for different protocols. E.g.
+        /// --downloader aria2c --downloader
+        /// &quot;dash,m3u8:native&quot; will use aria2c for
+        /// http/ftp downloads, and the native
+        /// downloader for dash/m3u8 downloads (Alias:
+        /// --external-downloader)
         /// </summary>
         public MultiValue<string> Downloader { get => downloader.Value; set => downloader.Value = value; }
         /// <summary>

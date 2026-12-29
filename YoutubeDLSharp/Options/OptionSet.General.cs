@@ -211,7 +211,8 @@ namespace YoutubeDLSharp.Options
         /// <summary>
         /// Download livestreams from the start.
         /// Currently experimental and only supported
-        /// for YouTube and Twitch
+        /// for YouTube, Twitch, TVer, mellow-fan, and
+        /// WhoWatch
         /// </summary>
         public bool LiveFromStart { get => liveFromStart.Value; set => liveFromStart.Value = value; }
         /// <summary>

@@ -90,7 +90,7 @@ def infer_type(name, s):
     elif name in TYPE_MAP.keys():
         return TYPE_MAP[name]
     elif len(s.split()) > 2:
-        return "OptionVals"
+        return "StringVals"
     else:
         return "string"
 

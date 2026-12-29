@@ -10,6 +10,7 @@ namespace YoutubeDLSharp.Options
     {
         private Option<string> format = new Option<string>("-f", "--format");
         private Option<string> formatSort = new Option<string>("-S", "--format-sort");
+        private Option<bool> formatSortReset = new Option<bool>("--format-sort-reset");
         private Option<bool> formatSortForce = new Option<bool>("--format-sort-force", "--S-force");
         private Option<bool> noFormatSortForce = new Option<bool>("--no-format-sort-force");
         private Option<bool> videoMultistreams = new Option<bool>("--video-multistreams");
@@ -34,6 +35,11 @@ namespace YoutubeDLSharp.Options
         /// &quot;Sorting Formats&quot; for more details
         /// </summary>
         public string FormatSort { get => formatSort.Value; set => formatSort.Value = value; }
+        /// <summary>
+        /// Disregard previous user specified sort order
+        /// and reset to the default
+        /// </summary>
+        public bool FormatSortReset { get => formatSortReset.Value; set => formatSortReset.Value = value; }
         /// <summary>
         /// Force user specified sort order to have
         /// precedence over all fields, see &quot;Sorting

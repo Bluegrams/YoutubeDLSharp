@@ -233,10 +233,14 @@ namespace YoutubeDLSharp.Options
         /// that of --use-postprocessor (default:
         /// after_move). The same syntax as the output
         /// template can be used to pass any field as
-        /// arguments to the command. If no fields are
-        /// passed, %(filepath,_filename|)q is appended
-        /// to the end of the command. This option can
-        /// be used multiple times
+        /// arguments to the command; however, for
+        /// security reasons the only allowed
+        /// conversions are: &quot;i&quot;/&quot;d&quot; (signed integer
+        /// decimal), &quot;f&quot; (floating-point decimal) and
+        /// &quot;q&quot; (shell-quoted). If no fields are passed,
+        /// %(filepath,_filename|)q is appended to the
+        /// end of the command. This option can be used
+        /// multiple times
         /// </summary>
         public MultiValue<string> Exec { get => exec.Value; set => exec.Value = value; }
         /// <summary>
