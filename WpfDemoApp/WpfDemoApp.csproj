@@ -10,8 +10,8 @@
     <ProjectReference Include="..\YoutubeDLSharp\YoutubeDLSharp.csproj" />
   </ItemGroup>
   <ItemGroup Condition=" '$(TargetFramework)' == 'net6.0-windows' ">
-    <PackageReference Include="Microsoft.CSharp" Version="4.7.0" />
-    <PackageReference Include="System.Data.DataSetExtensions" Version="4.5.0" />
-    <PackageReference Include="Microsoft.Windows.Compatibility" Version="6.0.6" />
+    <PackageReference Include="Microsoft.CSharp" />
+    <PackageReference Include="System.Data.DataSetExtensions" />
+    <PackageReference Include="Microsoft.Windows.Compatibility" />
   </ItemGroup>
 </Project>
