@@ -61,7 +61,35 @@ namespace YoutubeDLSharp
         /// Gets the product version of the yt-dlp executable file.
         /// </summary>
         public string Version
-            => FileVersionInfo.GetVersionInfo(Utils.GetFullPath(YoutubeDLPath)).FileVersion;
+        {
+            get
+            {
+                var path = Utils.GetFullPath(YoutubeDLPath);
+                var fileVersion = path == null ? null : FileVersionInfo.GetVersionInfo(path).FileVersion;
+                return string.IsNullOrEmpty(fileVersion) ? AskForVersion() : fileVersion;
+            }
+        }
+
+        // Only Windows executables carry a file version, so otherwise ask yt-dlp itself.
+        private string AskForVersion()
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = string.IsNullOrEmpty(PythonInterpreterPath) ? YoutubeDLPath : PythonInterpreterPath,
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            if (!string.IsNullOrEmpty(PythonInterpreterPath))
+                startInfo.ArgumentList.Add(YoutubeDLPath);
+            startInfo.ArgumentList.Add("--version");
+            using (var process = Process.Start(startInfo))
+            {
+                var output = process.StandardOutput.ReadToEnd();
+                process.WaitForExit();
+                return output.Trim();
+            }
+        }
 
         /// <summary>
         /// Creates a new instance of the YoutubeDL class.
