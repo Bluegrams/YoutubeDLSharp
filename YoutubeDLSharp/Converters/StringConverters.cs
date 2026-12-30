@@ -1,53 +1,111 @@
 ﻿using System;
-using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Text;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Converters;
-using YoutubeDLSharp.Metadata;
+using System.Reflection;
+using System.Runtime.Serialization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace YoutubeDLSharp.Converters
-{    
-    public class StringToEnumConverter<T> : JsonConverter<T> where T : Enum
+{
+    // yt-dlp's enum-shaped fields are snake_case strings (e.g. "premium_only") that don't match
+    // the C# member names (PremiumOnly) even case-insensitively, because of the underscore -
+    // System.Text.Json's built-in JsonStringEnumConverter can't bridge that on its own. This
+    // replaces Newtonsoft's StringEnumConverter + [EnumMember] combination by reading the same
+    // [EnumMember(Value = "...")] attributes directly via reflection.
+    public class StringToEnumConverter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] T> : JsonConverter<T> where T : struct, Enum
     {
-        public override T ReadJson(JsonReader reader, Type objectType, T existingValue, bool hasExistingValue, JsonSerializer serializer) 
+        public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
-            var value = reader.Value?.ToString();
-            if(value == null)
+            // yt-dlp emits some of these fields (e.g. has_drm) as raw JSON booleans rather than
+            // the string "True"/"False", alongside genuine string values like "maybe" - map both
+            // token shapes onto the same [EnumMember(Value = "...")] lookup below.
+            string value;
+            if (reader.TokenType == JsonTokenType.String)
             {
-                return default(T);
+                value = reader.GetString();
             }
-            var jsonString = $"'{value.ToLower()}'";
-            var enumValue = JsonConvert.DeserializeObject<T>(jsonString, new StringEnumConverter());
-            return enumValue;
+            else if (reader.TokenType == JsonTokenType.True)
+            {
+                value = "True";
+            }
+            else if (reader.TokenType == JsonTokenType.False)
+            {
+                value = "False";
+            }
+            else
+            {
+                value = null;
+            }
+            if (value == null)
+            {
+                return default;
+            }
+
+            foreach (var field in typeof(T).GetFields(BindingFlags.Public | BindingFlags.Static))
+            {
+                var member = field.GetCustomAttribute<EnumMemberAttribute>();
+                var candidate = member?.Value ?? field.Name;
+                if (string.Equals(candidate, value, StringComparison.OrdinalIgnoreCase))
+                {
+                    return (T)field.GetValue(null);
+                }
+            }
+
+            // Fall back to a direct name match for enums that don't declare [EnumMember].
+            return Enum.TryParse<T>(value, true, out var parsed) ? parsed : default;
         }
 
-        public override void WriteJson(JsonWriter writer, T value, JsonSerializer serializer)
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
         {
-            writer.WriteValue(value.ToString());
+            var field = typeToConvert(value);
+            var member = field?.GetCustomAttribute<EnumMemberAttribute>();
+            writer.WriteStringValue(member?.Value ?? value.ToString());
         }
+
+        private static FieldInfo typeToConvert(T value) =>
+            typeof(T).GetField(value.ToString());
     }
 
     public class StringToNullableIntConverter : JsonConverter<int?>
     {
-        public override int? ReadJson(JsonReader reader, Type objectType, int? existingValue, bool hasExistingValue, JsonSerializer serializer)
+        public override int? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
-            var value = reader.Value?.ToString();
-            if (value == null) return default;
-            else if (value.Contains(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator))
+            if (reader.TokenType == JsonTokenType.Null)
             {
-                value = value.Split(Convert.ToChar(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator))[0];
+                return null;
             }
-            if (int.TryParse(value, out var intValue))
+
+            if (reader.TokenType == JsonTokenType.Number)
             {
-                return intValue;
+                return reader.TryGetInt32(out var direct) ? direct : (int)reader.GetDouble();
             }
-            return default;
+
+            var value = reader.GetString();
+            if (value == null)
+            {
+                return null;
+            }
+
+            var decimalSeparator = CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator;
+            if (value.Contains(decimalSeparator))
+            {
+                value = value.Split(Convert.ToChar(decimalSeparator))[0];
+            }
+
+            return int.TryParse(value, out var intValue) ? intValue : (int?)null;
         }
 
-        public override void WriteJson(JsonWriter writer, int? value, JsonSerializer serializer)
+        public override void Write(Utf8JsonWriter writer, int? value, JsonSerializerOptions options)
         {
-            writer.WriteValue(value);
+            if (value.HasValue)
+            {
+                writer.WriteNumberValue(value.Value);
+            }
+            else
+            {
+                writer.WriteNullValue();
+            }
         }
     }
 }

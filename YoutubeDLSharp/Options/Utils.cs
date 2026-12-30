@@ -1,5 +1,4 @@
 ﻿using System;
-using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 
@@ -13,11 +12,6 @@ namespace YoutubeDLSharp.Options
             {
                 return (T)(object)true;
             }
-            else if (typeof(T) == typeof(Enum))
-            {
-                string titleCase = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(stringValue);
-                return (T)Enum.Parse(typeof(T), titleCase);
-            }
             else if (typeof(T) == typeof(DateTime))
             {
                 return (T)(object)DateTime.ParseExact(stringValue, "yyyyMMdd", null);
@@ -28,8 +22,14 @@ namespace YoutubeDLSharp.Options
             }
             else
             {
-                TypeConverter conv = TypeDescriptor.GetConverter(typeof(T));
-                return (T)conv.ConvertFrom(stringValue);
+                // Not TypeDescriptor: it finds converters by reflection, which trimming removes.
+                Type type = Nullable.GetUnderlyingType(typeof(T));
+                if (type != null && stringValue.Length == 0)
+                    return default(T);
+                type = type ?? typeof(T);
+                if (type.IsEnum)
+                    return (T)Enum.Parse(type, stringValue, true);
+                return (T)Convert.ChangeType(stringValue, type, CultureInfo.CurrentCulture);
             }
         }
 

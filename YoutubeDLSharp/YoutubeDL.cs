@@ -4,8 +4,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Text.Json;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
 using YoutubeDLSharp.Helpers;
 using YoutubeDLSharp.Metadata;
 using YoutubeDLSharp.Options;
@@ -172,9 +172,9 @@ namespace YoutubeDLSharp
             {
                 try
                 {
-                    videoData = JsonConvert.DeserializeObject<VideoData>(e.Data);
+                    videoData = JsonSerializer.Deserialize(e.Data, YoutubeDLJsonContext.Default.VideoData);
                 }
-                catch (JsonSerializationException)
+                catch (JsonException)
                 {
                     process.RedirectToError(e);
                 }
@@ -252,10 +252,10 @@ namespace YoutubeDLSharp
         {
             var opts = GetDownloadOptions();
             opts.NoPlaylist = false;
-            opts.PlaylistStart = start;
-            opts.PlaylistEnd = end;
             if (items != null)
                 opts.PlaylistItems = String.Join(",", items);
+            else if (start > 1 || end != null)
+                opts.PlaylistItems = $"{start}:{end}";
             opts.Format = format;
             opts.RecodeVideo = recodeFormat;
             if (overrideOptions != null)
@@ -344,10 +344,10 @@ namespace YoutubeDLSharp
             var outputFiles = new List<string>();
             var opts = GetDownloadOptions();
             opts.NoPlaylist = false;
-            opts.PlaylistStart = start;
-            opts.PlaylistEnd = end;
             if (items != null)
                 opts.PlaylistItems = String.Join(",", items);
+            else if (start > 1 || end != null)
+                opts.PlaylistItems = $"{start}:{end}";
             opts.Format = "bestaudio/best";
             opts.ExtractAudio = true;
             opts.AudioFormat = format;
