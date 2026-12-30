@@ -1,0 +1,50 @@
+name: Build and test
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+            11.0.x
+      - name: Build the library
+        run: dotnet build YoutubeDLSharp -c Release -warnaserror
+      # The download and metadata tests need a video site, which refuses CI servers.
+      - name: Test on .NET 8, 9, 10 and 11
+        run: dotnet test YoutubeDLSharp.Tests -c Release -warnaserror --filter "FullyQualifiedName!~DownloadTests&FullyQualifiedName!~MetadataTests"
+
+  aot:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        framework: [net8.0, net9.0, net10.0, net11.0]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+            11.0.x
+      - name: Publish with native AOT
+        run: dotnet publish YoutubeDLSharp.AotCheck -c Release -f ${{ matrix.framework }} -o aot -warnaserror
+      - name: Run against the saved yt-dlp reply
+        run: ./aot/YoutubeDLSharp.AotCheck
+        shell: bash

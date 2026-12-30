@@ -4,8 +4,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Text.Json;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
 using YoutubeDLSharp.Helpers;
 using YoutubeDLSharp.Metadata;
 using YoutubeDLSharp.Options;
@@ -61,7 +61,35 @@ namespace YoutubeDLSharp
         /// Gets the product version of the yt-dlp executable file.
         /// </summary>
         public string Version
-            => FileVersionInfo.GetVersionInfo(Utils.GetFullPath(YoutubeDLPath)).FileVersion;
+        {
+            get
+            {
+                var path = Utils.GetFullPath(YoutubeDLPath);
+                var fileVersion = path == null ? null : FileVersionInfo.GetVersionInfo(path).FileVersion;
+                return string.IsNullOrEmpty(fileVersion) ? AskForVersion() : fileVersion;
+            }
+        }
+
+        // Only Windows executables carry a file version, so otherwise ask yt-dlp itself.
+        private string AskForVersion()
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = string.IsNullOrEmpty(PythonInterpreterPath) ? YoutubeDLPath : PythonInterpreterPath,
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            if (!string.IsNullOrEmpty(PythonInterpreterPath))
+                startInfo.ArgumentList.Add(YoutubeDLPath);
+            startInfo.ArgumentList.Add("--version");
+            using (var process = Process.Start(startInfo))
+            {
+                var output = process.StandardOutput.ReadToEnd();
+                process.WaitForExit();
+                return output.Trim();
+            }
+        }
 
         /// <summary>
         /// Creates a new instance of the YoutubeDL class.
@@ -172,9 +200,9 @@ namespace YoutubeDLSharp
             {
                 try
                 {
-                    videoData = JsonConvert.DeserializeObject<VideoData>(e.Data);
+                    videoData = JsonSerializer.Deserialize(e.Data, YoutubeDLJsonContext.Default.VideoData);
                 }
-                catch (JsonSerializationException)
+                catch (JsonException)
                 {
                     process.RedirectToError(e);
                 }
@@ -252,10 +280,10 @@ namespace YoutubeDLSharp
         {
             var opts = GetDownloadOptions();
             opts.NoPlaylist = false;
-            opts.PlaylistStart = start;
-            opts.PlaylistEnd = end;
             if (items != null)
                 opts.PlaylistItems = String.Join(",", items);
+            else if (start > 1 || end != null)
+                opts.PlaylistItems = $"{start}:{end}";
             opts.Format = format;
             opts.RecodeVideo = recodeFormat;
             if (overrideOptions != null)
@@ -344,10 +372,10 @@ namespace YoutubeDLSharp
             var outputFiles = new List<string>();
             var opts = GetDownloadOptions();
             opts.NoPlaylist = false;
-            opts.PlaylistStart = start;
-            opts.PlaylistEnd = end;
             if (items != null)
                 opts.PlaylistItems = String.Join(",", items);
+            else if (start > 1 || end != null)
+                opts.PlaylistItems = $"{start}:{end}";
             opts.Format = "bestaudio/best";
             opts.ExtractAudio = true;
             opts.AudioFormat = format;

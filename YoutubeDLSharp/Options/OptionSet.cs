@@ -42,10 +42,16 @@ namespace YoutubeDLSharp.Options
 
         internal IEnumerable<IOption> GetKnownOptions()
         {
-            return this.GetType()
-                .GetRuntimeFields()
-                .Where(p => p.FieldType.IsGenericType && p.FieldType.GetInterfaces().Contains(typeof(IOption)))
+            return GetOptionFields()
                 .Select(p => p.GetValue(this)).Cast<IOption>();
+        }
+
+        // typeof() rather than GetType(), so trimming keeps every option field.
+        private static IEnumerable<FieldInfo> GetOptionFields()
+        {
+            return typeof(OptionSet)
+                .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
+                .Where(p => typeof(IOption).IsAssignableFrom(p.FieldType));
         }
 
         /// <summary>
@@ -65,17 +71,12 @@ namespace YoutubeDLSharp.Options
                 .Distinct(Comparer)
                 .ToArray();
 
-            IEnumerable<FieldInfo> overrideFields = overrideOptions.GetType().GetRuntimeFields()
-                .Where(p => p.FieldType.IsGenericType && p.FieldType.GetInterfaces().Contains(typeof(IOption)));
-            
-            foreach (var field in overrideFields)
+                        foreach (var field in GetOptionFields())
             {
                 var fieldValue = (IOption)field.GetValue(overrideOptions);
                 if (forceOverride || fieldValue.IsSet)
                 {
-                    cloned.GetType()
-                        .GetField(field.Name, BindingFlags.NonPublic | BindingFlags.Instance)
-                        .SetValue(cloned, fieldValue);
+                    field.SetValue(cloned, fieldValue);
                 }
             }
             
